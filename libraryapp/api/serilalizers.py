@@ -8,13 +8,43 @@ class AuthorSerializer(serializers.ModelSerializer):
         model = Author
         fields = '__all__'
 
+    def create(self, validated_data):
+        author_data = validated_data.pop('author')
+        
+     
+        author, created = Author.objects.get_or_create(**author_data)
+      
+        book = Book.objects.create(author=author, **validated_data)
+        return book
+
 class BookSerializer(serializers.ModelSerializer):
     author = AuthorSerializer()
-    
-    class Meta:
 
+    class Meta:
         model = Book
         fields = '__all__'
+
+    def create(self, validated_data):
+        author_data = validated_data.pop('author')
+        author, created = Author.objects.get_or_create(**author_data)
+        book = Book.objects.create(author=author, **validated_data)
+        return book
+
+    def update(self, instance, validated_data):
+        author_data = validated_data.pop('author', None)
+
+        if author_data:
+            author, created = Author.objects.get_or_create(**author_data)
+            instance.author = author
+
+        instance.title = validated_data.get('title', instance.title)
+        instance.publication_date = validated_data.get(
+            'publication_date',
+            instance.publication_date
+        )
+
+        instance.save()
+        return instance
 
 
 class LoanSerializer(serializers.ModelSerializer):
